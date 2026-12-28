@@ -1,0 +1,48 @@
+name: Verificar regras
+on:
+  schedule:
+    - cron: '23 10 * * *'   # diariamente, 07h23 de Brasília
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['rules/rules.json', 'tool/**', '.github/workflows/regras.yml']
+permissions:
+  contents: write
+  issues: write
+concurrency: regras
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install cryptography
+      - name: Consultar fontes oficiais
+        run: python3 tool/monitor.py
+      - name: Validar e assinar
+        env:
+          RULES_SIGNING_KEY: ${{ secrets.RULES_SIGNING_KEY }}
+        run: python3 tool/publish.py
+      - name: Registrar a verificação e publicar
+        run: |
+          date -u +'{"verificadoEm":"%Y-%m-%dT%H:%M:%SZ"}' > rules/status.json
+          git config user.name "regras-bot"
+          git config user.email "regras-bot@users.noreply.github.com"
+          git add rules/
+          git commit -m "Verificação das regras" && git push
+      - name: Conferir o endereço público
+        run: |
+          sleep 30
+          python3 tool/publish.py --verificar "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/rules/rules.signed.json"
+      - name: Abrir aviso para revisão humana
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATUS: ${{ job.status }}
+        run: |
+          [ "$STATUS" = "failure" ] && echo "- A execução falhou. Veja o log do workflow." >> monitor-report.md
+          [ -f monitor-report.md ] || exit 0
+          t="Regras: revisão necessária"
+          if [ "$(gh issue list --state open --search "$t in:title" --json number --jq length)" = "0" ]; then
+            gh issue create --title "$t" --body-file monitor-report.md
+          fi
