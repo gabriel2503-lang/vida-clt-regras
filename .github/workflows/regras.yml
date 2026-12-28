@@ -43,6 +43,9 @@ jobs:
           [ "$STATUS" = "failure" ] && echo "- A execução falhou. Veja o log do workflow." >> monitor-report.md
           [ -f monitor-report.md ] || exit 0
           t="Regras: revisão necessária"
-          if [ "$(gh issue list --state open --search "$t in:title" --json number --jq length)" = "0" ]; then
+          n=$(gh issue list --state open --search "$t in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$n" ]; then
+            gh issue comment "$n" --body-file monitor-report.md
+          else
             gh issue create --title "$t" --body-file monitor-report.md
           fi
