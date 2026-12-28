@@ -119,8 +119,12 @@
    "url": "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/escala-5x2"
   }
  ],
- "version": 3,
+ "version": 4,
  "changes": [
+  {
+   "date": "2026-12-28",
+   "text": "Segundo teste do canal, publicado pela rotina automática: nenhum valor legal mudou."
+  },
   {
    "date": "2026-12-28",
    "text": "Versão de teste do canal de atualização: nenhum valor legal mudou."
